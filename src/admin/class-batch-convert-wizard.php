@@ -2562,6 +2562,8 @@ class Batch_Convert_Wizard {
 			} else {
 				$this->copy_post_meta( $source_id, $write_id, true );
 			}
+		} else {
+			Admin_Settings::copy_theme_layout_meta( $source_id, (int) $write_id );
 		}
 
 		// The page wrapper token becomes the target ID here, in the content and in its stylesheet alike.
@@ -3911,8 +3913,9 @@ class Batch_Convert_Wizard {
 	 */
 	private function is_full_width_source_page( int $source_id, $decoded, string $json_data ): bool {
 		// A page that switched the theme's own title and container off renders as a
-		// bare canvas just as an Elementor full-width template does.
-		if ( Admin_Settings::source_hides_theme_page_chrome( $source_id ) ) {
+		// bare canvas just as an Elementor full-width template does. A classic theme
+		// reads that from the copied layout meta, so only a block theme needs this.
+		if ( ! Admin_Settings::theme_reads_page_layout_meta() && Admin_Settings::source_hides_theme_page_chrome( $source_id ) ) {
 			return true;
 		}
 
