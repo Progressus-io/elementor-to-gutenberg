@@ -10,6 +10,7 @@ namespace Progressus\BlockShift\Admin\Widget;
 use Progressus\BlockShift\Admin\Helper\Alignment_Helper;
 use Progressus\BlockShift\Admin\Helper\Block_Builder;
 use Progressus\BlockShift\Admin\Helper\Block_Output_Builder;
+use Progressus\BlockShift\Admin\Helper\External_Style_Collector;
 use Progressus\BlockShift\Admin\Helper\Style_Parser;
 use Progressus\BlockShift\Admin\Widget_Handler_Interface;
 
@@ -289,6 +290,8 @@ class Text_Editor_Widget_Handler implements Widget_Handler_Interface {
 
 		if ( ! empty( $spacing ) ) {
 			$base_attributes['style']['spacing'] = $spacing;
+		} else {
+			$this->register_widget_spacing( $element, $settings );
 		}
 
 		$align_payload = Alignment_Helper::build_text_alignment_payload(
@@ -426,6 +429,82 @@ class Text_Editor_Widget_Handler implements Widget_Handler_Interface {
 		}
 
 		return implode( '', $output );
+	}
+
+	/**
+	 * Move the margin and padding the widget sets on its Advanced tab to the conversion's stylesheet.
+	 *
+	 * Elementor puts them on the wrapper around all of the widget's text, while
+	 * every block the text becomes carries the widget's class. So the side spacing
+	 * goes on each block, the top spacing on the first and the bottom on the last.
+	 *
+	 * @param array $element  Elementor element.
+	 * @param array $settings Widget settings.
+	 */
+	private function register_widget_spacing( array $element, array $settings ): void {
+		$collector = Block_Output_Builder::get_collector();
+		$class     = Style_Parser::get_element_unique_class( $element );
+		if ( null === $collector || '' === $class ) {
+			return;
+		}
+
+		$devices = array(
+			''        => '',
+			'_tablet' => '(max-width: ' . (string) Style_Parser::BREAKPOINT_TABLET_MAX . 'px)',
+			'_mobile' => '(max-width: ' . (string) Style_Parser::BREAKPOINT_MOBILE_MAX . 'px)',
+		);
+
+		foreach ( array( false, true ) as $negative ) {
+			$prefix = $negative ? '.is-layout-flex > ' : '';
+			$all    = $prefix . '.' . $class;
+			$first  = $prefix . '.' . $class . ':not(.' . $class . ' + .' . $class . ')';
+			$last   = $prefix . '.' . $class . ':not(:has(+ .' . $class . '))';
+
+			foreach ( $devices as $suffix => $media ) {
+				$this->register_spacing_groups( $collector, Style_Parser::get_widget_box_spacing_rules( $settings, $suffix, $negative ), $all, $first, $last, $media, $suffix );
+			}
+		}
+	}
+
+	/**
+	 * Register one device's widget spacing: sides on every block, top on the first, bottom on the last.
+	 *
+	 * @param External_Style_Collector $collector Style collector.
+	 * @param array                    $rules     CSS property => value pairs.
+	 * @param string                   $all       Selector for every block of the widget.
+	 * @param string                   $first     Selector for the first block.
+	 * @param string                   $last      Selector for the last block.
+	 * @param string                   $media     Media query, or an empty string for desktop.
+	 * @param string                   $suffix    Device suffix.
+	 */
+	private function register_spacing_groups( External_Style_Collector $collector, array $rules, string $all, string $first, string $last, string $media, string $suffix ): void {
+		$groups = array(
+			$all   => array(),
+			$first => array(),
+			$last  => array(),
+		);
+
+		foreach ( $rules as $property => $value ) {
+			if ( '-top' === substr( $property, -4 ) ) {
+				$groups[ $first ][ $property ] = $value;
+			} elseif ( '-bottom' === substr( $property, -7 ) ) {
+				$groups[ $last ][ $property ] = $value;
+			} else {
+				$groups[ $all ][ $property ] = $value;
+			}
+		}
+
+		foreach ( $groups as $selector => $declarations ) {
+			if ( empty( $declarations ) ) {
+				continue;
+			}
+
+			if ( '' === $media ) {
+				$collector->register_rule( $selector, $declarations, 'widget-text-editor-box' );
+			} else {
+				$collector->register_media_rule( $media, $selector, $declarations, 'widget-text-editor-box' . $suffix );
+			}
+		}
 	}
 
 

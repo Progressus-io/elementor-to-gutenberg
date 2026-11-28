@@ -1979,6 +1979,48 @@ class Style_Parser {
 	}
 
 	/**
+	 * Read the margin and padding a widget sets on its Advanced tab for one device.
+	 *
+	 * A negative top or bottom margin is returned on its own. Elementor adds it to
+	 * the container's gap to pull a widget closer. A flex group does the same, but
+	 * a flow group puts its gap in that very margin, where the negative value would
+	 * replace the gap and overlap the blocks, so callers apply it to flex groups only.
+	 *
+	 * @param array  $settings          Widget settings.
+	 * @param string $suffix            Device suffix: empty for desktop, `_tablet` or `_mobile`.
+	 * @param bool   $negative_vertical True for only the negative top and bottom margins, false for everything else.
+	 *
+	 * @return array<string, string> CSS property => value pairs, such as `margin-top` => `70px`.
+	 */
+	public static function get_widget_box_spacing_rules( array $settings, string $suffix = '', bool $negative_vertical = false ): array {
+		$spacing = self::parse_spacing(
+			array(
+				'_margin'  => $settings[ '_margin' . $suffix ] ?? null,
+				'_padding' => $settings[ '_padding' . $suffix ] ?? null,
+			)
+		);
+
+		$rules = array();
+		foreach ( $spacing['attributes'] as $type => $sides ) {
+			if ( ! is_array( $sides ) ) {
+				continue;
+			}
+
+			foreach ( $sides as $side => $value ) {
+				$value       = (string) $value;
+				$is_negative = 'margin' === $type && in_array( $side, array( 'top', 'bottom' ), true ) && 0 === strpos( ltrim( $value ), '-' );
+				if ( $is_negative !== $negative_vertical ) {
+					continue;
+				}
+
+				$rules[ $type . '-' . $side ] = $value;
+			}
+		}
+
+		return $rules;
+	}
+
+	/**
 	 * Parse border settings from Elementor settings.
 	 *
 	 * @param array $settings The Elementor settings array.
