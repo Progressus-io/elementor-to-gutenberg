@@ -808,7 +808,6 @@ class Gutenberg {
 			'blockshiftFormData',
 			array(
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( 'blockshift_form_nonce' ),
 			)
 		);
 	}
@@ -1000,12 +999,12 @@ class Gutenberg {
 	 */
 	private static function read_submitted_field( array $field ): string {
 		$key = $field['customId'];
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- The nonce is verified in handle_form_submission() before any field is read.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public form on cached pages; see handle_form_submission().
 		if ( ! isset( $_POST[ $key ] ) ) {
 			return '';
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified by the caller; every branch below sanitizes the value for its field type.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Public form on cached pages; every branch below sanitizes the value for its field type.
 		$raw = wp_unslash( $_POST[ $key ] );
 
 		if ( in_array( $field['fieldType'], array( 'select', 'radio', 'checkbox' ), true ) ) {
@@ -1228,14 +1227,13 @@ class Gutenberg {
 	 * never from the request.
 	 */
 	public function handle_form_submission() {
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'blockshift_form_nonce' ) ) {
-			wp_send_json_error(
-				array(
-					'message' => __( 'Security verification failed.', 'migrate-off-elementor' ),
-				)
-			);
-		}
-
+		/*
+		 * No nonce: converted pages are often served from a page cache, and a nonce
+		 * baked into the cached HTML expires while the page is still served, so every
+		 * submission would then fail. The registry check, the honeypot and the per-IP
+		 * throttle below are what protect the form.
+		 */
+		// phpcs:disable WordPress.Security.NonceVerification.Missing
 		if ( $this->is_form_submission_throttled() ) {
 			wp_send_json_error(
 				array(
@@ -1358,6 +1356,7 @@ class Gutenberg {
 				'message' => $error_message,
 			)
 		);
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 	}
 
 	/**

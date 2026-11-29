@@ -31,15 +31,20 @@ const parseStyleString = ( str ) => {
  * An icon box converted from a widget Elementor left unstyled carries an empty
  * colour so the theme keeps deciding it. Passing that through would serialise as
  * a bare `color:` - a declaration the converter does not write - so the key is
- * left out entirely instead.
+ * left out entirely instead. A size of 0 is left out the same way, so the text
+ * inherits the theme's size or the converted page's stylesheet.
  *
- * @param {number} size  Font size in pixels.
+ * @param {number} size  Font size in pixels, or 0 for none.
  * @param {string} color Colour, or an empty string for none.
  *
  * @return {Object} Style object.
  */
 const textStyle = ( size, color ) => {
-	const style = { fontSize: `${ size }px` };
+	const style = {};
+
+	if ( size > 0 ) {
+		style.fontSize = `${ size }px`;
+	}
 
 	if ( color ) {
 		style.color = color;

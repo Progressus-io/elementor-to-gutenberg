@@ -2562,6 +2562,8 @@ class Batch_Convert_Wizard {
 			} else {
 				$this->copy_post_meta( $source_id, $write_id, true );
 			}
+		} else {
+			Admin_Settings::copy_theme_layout_meta( $source_id, (int) $write_id );
 		}
 
 		// The page wrapper token becomes the target ID here, in the content and in its stylesheet alike.
@@ -3498,6 +3500,30 @@ class Batch_Convert_Wizard {
 			'stepLabelConflicts'       => __( 'Conflicts', 'migrate-off-elementor' ),
 			'stepLabelReview'          => __( 'Review', 'migrate-off-elementor' ),
 			'stepLabelProgress'        => __( 'Convert', 'migrate-off-elementor' ),
+			'introTitle'               => __( 'Before you start', 'migrate-off-elementor' ),
+			'introDesc'                => __( 'This wizard can change how your site looks to visitors. Please read this before you continue.', 'migrate-off-elementor' ),
+			'introLeadTitle'           => __( 'Test on a staging site first', 'migrate-off-elementor' ),
+			'introLeadText'            => __( 'Run the wizard on a staging copy of your site, check the result, and only run it on your live site when you are ready for the final migration. Take a full backup of your files and database before you start.', 'migrate-off-elementor' ),
+			'introChangesTitle'        => __( 'What can change on your site', 'migrate-off-elementor' ),
+			'introChangeThemeLabel'    => __( 'The active theme.', 'migrate-off-elementor' ),
+			'introChangeThemeText'     => __( 'If you pick a different theme in the wizard, it becomes the theme for your whole site as soon as the conversion starts. Every page changes, not only the ones you convert.', 'migrate-off-elementor' ),
+			'introChangePartsLabel'    => __( 'Headers and footers.', 'migrate-off-elementor' ),
+			'introChangePartsText'     => __( 'Block themes do not show Elementor header and footer templates. Any you do not convert stop showing on every page.', 'migrate-off-elementor' ),
+			'introChangeCssLabel'      => __( 'Additional CSS.', 'migrate-off-elementor' ),
+			'introChangeCssText'       => __( 'When the theme is switched, the old theme\'s Additional CSS is copied to the new theme.', 'migrate-off-elementor' ),
+			'introSafeTitle'           => __( 'What stays as it is', 'migrate-off-elementor' ),
+			'introSafePages'           => __( 'Your Elementor pages are never deleted or edited. Converted pages are saved as new pages.', 'migrate-off-elementor' ),
+			'introSafeTheme'           => __( 'Choosing "Keep current theme" skips the theme switch and the Additional CSS copy.', 'migrate-off-elementor' ),
+			'introSafeStart'           => __( 'Nothing changes until you start the conversion on the last step.', 'migrate-off-elementor' ),
+			'introQuestion'            => __( 'Which site are you running the wizard on?', 'migrate-off-elementor' ),
+			'introStagingTitle'        => __( 'This is a staging site', 'migrate-off-elementor' ),
+			'introRecommended'         => __( 'Recommended', 'migrate-off-elementor' ),
+			'introStagingDesc'         => __( 'A copy of my site that visitors do not see.', 'migrate-off-elementor' ),
+			'introProductionTitle'     => __( 'This is a production site and I still want to continue with the migration', 'migrate-off-elementor' ),
+			'introProductionDesc'      => __( 'Visitors see this site. I understand the wizard can change how the whole site looks.', 'migrate-off-elementor' ),
+			'introProductionNote'      => __( 'You are about to run the wizard on a live site. Take a full backup first. If you switch theme, visitors see the change straight away. To leave the theme as it is, choose "Keep current theme" on the theme step.', 'migrate-off-elementor' ),
+			'introHint'                => __( 'Choose an option to continue.', 'migrate-off-elementor' ),
+			'introStart'               => __( 'Start the wizard', 'migrate-off-elementor' ),
 			'modeTitle'                => __( 'Choose Mode', 'migrate-off-elementor' ),
 			'modeAutoTitle'            => __( 'Convert all pages automatically', 'migrate-off-elementor' ),
 			'modeAutoDesc'             => __( 'Converts all eligible items, skips already converted, uses default settings.', 'migrate-off-elementor' ),
@@ -3540,7 +3566,7 @@ class Batch_Convert_Wizard {
 			'conflictDetected'         => __( '%1$d selected pages already have a converted version.', 'migrate-off-elementor' ),
 			'conflictOverwrite'        => __( 'Update existing pages in place (overwrite)', 'migrate-off-elementor' ),
 			'conflictSkip'             => __( 'Skip those pages', 'migrate-off-elementor' ),
-			'conflictDuplicate'        => __( 'Create duplicates with “(Converted)” suffix', 'migrate-off-elementor' ),
+			'conflictDuplicate'        => __( 'Create duplicates with “(Gutenberg)” suffix', 'migrate-off-elementor' ),
 			'themeStepTitle'           => __( 'Theme compatibility', 'migrate-off-elementor' ),
 			'themeStepDesc'            => __( 'Converted pages work with your current theme, so switching is optional. A new theme changes the design of every page, post and archive on your site, not only the pages you convert.', 'migrate-off-elementor' ),
 			'themeCompatibilityNote'   => __( 'Some themes may require a newer WordPress version.', 'migrate-off-elementor' ),
@@ -3911,8 +3937,9 @@ class Batch_Convert_Wizard {
 	 */
 	private function is_full_width_source_page( int $source_id, $decoded, string $json_data ): bool {
 		// A page that switched the theme's own title and container off renders as a
-		// bare canvas just as an Elementor full-width template does.
-		if ( Admin_Settings::source_hides_theme_page_chrome( $source_id ) ) {
+		// bare canvas just as an Elementor full-width template does. A classic theme
+		// reads that from the copied layout meta, so only a block theme needs this.
+		if ( ! Admin_Settings::theme_reads_page_layout_meta() && Admin_Settings::source_hides_theme_page_chrome( $source_id ) ) {
 			return true;
 		}
 

@@ -94,6 +94,18 @@
     justify-content: flex-end;
 }
 
+/*
+ * Turning the section into a flex column shrinks a nested group to its content,
+ * because the constrained layout centres it with auto margins. Elementor's inner
+ * container spans the row, so the group is given its full width back; its max
+ * width and auto margins still centre it.
+ */
+[class*="blockshift-page-"] .wp-block-group.are-vertically-aligned-top > .wp-block-group,
+[class*="blockshift-page-"] .wp-block-group.are-vertically-aligned-center > .wp-block-group,
+[class*="blockshift-page-"] .wp-block-group.are-vertically-aligned-bottom > .wp-block-group {
+    width: 100%;
+}
+
 [class*="blockshift-page-"] .wp-block-columns .wp-block-group.are-vertically-aligned-center h2,
 [class*="blockshift-page-"] .wp-block-columns .wp-block-group.are-vertically-aligned-center h3 {
     margin-top: 0;
