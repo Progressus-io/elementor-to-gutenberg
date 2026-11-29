@@ -3,7 +3,7 @@ Contributors: shadim
 Tags: gutenberg, migration, conversion, blocks
 Requires at least: 6.7
 Tested up to: 7.1
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -160,6 +160,15 @@ Lucide line icons (ISC) are inlined uncompressed in assets/js/pgs-icons.js. Sour
 
 == Changelog ==
 
+= 1.2.2 =
+* Fix: Contact forms on converted pages now send even when the page is served from a page cache.
+* Fix: Converted pages keep the page layout you set in your theme, such as full width or a hidden title, and keep using your classic theme's own page template.
+* Fix: Margin and padding set on headings and text in Elementor now carry over to the converted page.
+* Fix: Buttons keep their background colour when only their text colour comes from your Elementor global colours.
+* Fix: Icon box titles and descriptions keep their font, size and style.
+* Fix: Content inside a vertically centred section now keeps its full width.
+* Tweak: The Conversion Wizard's duplicate option now names the "(Gutenberg)" suffix that converted copies actually get.
+
 = 1.2.1 =
 * Add: The Conversion Wizard now opens with a "Before you start" screen that recommends testing on a staging site, lists what can change on your site, and asks whether the site is staging or production before you continue.
 
@@ -200,6 +209,9 @@ Lucide line icons (ISC) are inlined uncompressed in assets/js/pgs-icons.js. Sour
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.2.2 =
+Contact forms on converted pages now work on sites with a page cache, and converted pages keep more of the original layout and styling. Pages you already converted do not change until you convert them again.
 
 = 1.2.1 =
 The Conversion Wizard now starts with a screen that explains what can change on your site and recommends testing on a staging site first.
