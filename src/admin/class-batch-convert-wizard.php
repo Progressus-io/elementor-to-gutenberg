@@ -3542,7 +3542,7 @@ class Batch_Convert_Wizard {
 			'conflictDetected'         => __( '%1$d selected pages already have a converted version.', 'migrate-off-elementor' ),
 			'conflictOverwrite'        => __( 'Update existing pages in place (overwrite)', 'migrate-off-elementor' ),
 			'conflictSkip'             => __( 'Skip those pages', 'migrate-off-elementor' ),
-			'conflictDuplicate'        => __( 'Create duplicates with “(Converted)” suffix', 'migrate-off-elementor' ),
+			'conflictDuplicate'        => __( 'Create duplicates with “(Gutenberg)” suffix', 'migrate-off-elementor' ),
 			'themeStepTitle'           => __( 'Theme compatibility', 'migrate-off-elementor' ),
 			'themeStepDesc'            => __( 'Converted pages work with your current theme, so switching is optional. A new theme changes the design of every page, post and archive on your site, not only the pages you convert.', 'migrate-off-elementor' ),
 			'themeCompatibilityNote'   => __( 'Some themes may require a newer WordPress version.', 'migrate-off-elementor' ),
