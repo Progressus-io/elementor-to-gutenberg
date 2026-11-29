@@ -142,9 +142,11 @@ class Button_Widget_Handler implements Widget_Handler_Interface {
 		 * or the theme paints its own behind that text - which is how a plain
 		 * Elementor text link became a dark label on a dark box. A button that
 		 * names neither is left alone on purpose: Elementor was letting the theme
-		 * style it, and the theme styles the converted button the same way.
+		 * style it, and the theme styles the converted button the same way. A
+		 * text colour that only comes from the kit counts as naming neither.
 		 */
-		$has_text_color = isset( $button_attributes['style']['color']['text'] )
+		$has_text_color = $this->widget_sets_text_color( $settings )
+			&& isset( $button_attributes['style']['color']['text'] )
 			&& '' !== trim( (string) $button_attributes['style']['color']['text'] );
 
 		if ( $has_text_color && ! isset( $button_attributes['style']['color']['background'] ) ) {
@@ -313,6 +315,23 @@ class Button_Widget_Handler implements Widget_Handler_Interface {
 			$buttons_attrs,
 			$button_block
 		);
+	}
+
+	/**
+	 * Whether the widget sets its own text colour, rather than inheriting the kit's.
+	 *
+	 * @param array $settings Widget settings.
+	 */
+	private function widget_sets_text_color( array $settings ): bool {
+		$globals = isset( $settings['__globals__'] ) && is_array( $settings['__globals__'] ) ? $settings['__globals__'] : array();
+
+		foreach ( array( 'button_text_color', 'text_color' ) as $key ) {
+			if ( '' !== trim( (string) ( $settings[ $key ] ?? '' ) ) || '' !== trim( (string) ( $globals[ $key ] ?? '' ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function should_drop_background( array $settings, array $computed_styles, array $attrs ): bool {

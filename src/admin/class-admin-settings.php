@@ -100,6 +100,50 @@ class Admin_Settings {
 	private const MAX_TEMPLATE_DEPTH = 5;
 
 	/**
+	 * Page meta keys that hold a theme's per-page layout settings.
+	 *
+	 * Astra, GeneratePress, Kadence, OceanWP, Neve and Blocksy.
+	 */
+	private const THEME_LAYOUT_META_KEYS = array(
+		'site-content-layout',
+		'ast-site-content-layout',
+		'site-content-style',
+		'site-sidebar-layout',
+		'site-sidebar-style',
+		'site-post-title',
+		'ast-title-bar-display',
+		'ast-featured-img',
+		'ast-breadcrumbs-content',
+		'ast-main-header-display',
+		'ast-hfb-above-header-display',
+		'ast-hfb-below-header-display',
+		'ast-hfb-mobile-header-display',
+		'footer-sml-layout',
+		'footer-adv-display',
+		'theme-transparent-header-meta',
+		'stick-header-meta',
+		'_astra_content_layout_flag',
+		'_generate-sidebar-layout-meta',
+		'_generate-full-width-content',
+		'_generate-disable-headline',
+		'_generate-disable-post-title',
+		'_kad_post_layout',
+		'_kad_post_title',
+		'_kad_post_transparent',
+		'_kad_post_content_style',
+		'_kad_post_vertical_padding',
+		'_kad_post_feature',
+		'ocean_post_layout',
+		'ocean_disable_title',
+		'ocean_display_header',
+		'neve_meta_disable_title',
+		'neve_meta_container',
+		'blocksy_post_meta_options',
+		'blocksy_page_title',
+		'page_structure_type',
+	);
+
+	/**
 	 * Menu Anchor waiting for the next converted block.
 	 *
 	 * @var string
@@ -488,7 +532,18 @@ class Admin_Settings {
 			return true;
 		}
 
-		return self::source_hides_theme_page_chrome( $source_id );
+		return ! self::theme_reads_page_layout_meta() && self::source_hides_theme_page_chrome( $source_id );
+	}
+
+	/**
+	 * Whether the active theme lays pages out from its own page meta.
+	 *
+	 * True on a classic theme. The converted page gets the source's layout meta,
+	 * so the theme hides the title and container itself and keeps its own content
+	 * wrapper. A block theme ignores that meta and needs the plugin's template.
+	 */
+	public static function theme_reads_page_layout_meta(): bool {
+		return ! ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() );
 	}
 
 	/**
@@ -688,6 +743,8 @@ class Admin_Settings {
 
 		if ( self::is_copy_meta_enabled() ) {
 			self::copy_source_post_meta( (int) $page_id, (int) $new_page_id );
+		} else {
+			self::copy_theme_layout_meta( (int) $page_id, (int) $new_page_id );
 		}
 
 		return (int) $new_page_id;
@@ -805,6 +862,43 @@ class Admin_Settings {
 		$thumbnail_id = get_post_thumbnail_id( $source_id );
 		if ( $thumbnail_id ) {
 			set_post_thumbnail( $target_id, $thumbnail_id );
+		}
+	}
+
+	/**
+	 * Copy only the theme's page layout meta onto the converted page.
+	 *
+	 * Runs when the full meta copy is off, so a converted page keeps the source's
+	 * layout (full width, no sidebar, transparent header, hidden title) instead of
+	 * falling back to the theme's boxed default.
+	 *
+	 * @param int $source_id Source post ID.
+	 * @param int $target_id Target post ID.
+	 */
+	public static function copy_theme_layout_meta( int $source_id, int $target_id ): void {
+		if ( $source_id <= 0 || $target_id <= 0 || $source_id === $target_id ) {
+			return;
+		}
+
+		/**
+		 * Filters the page meta keys that hold a theme's per-page layout settings.
+		 *
+		 * @since 1.2.2
+		 *
+		 * @param string[] $keys Meta keys copied from the Elementor page to its converted copy.
+		 */
+		$keys = (array) apply_filters( 'blockshift_theme_layout_meta_keys', self::THEME_LAYOUT_META_KEYS );
+
+		foreach ( $keys as $key ) {
+			$key = (string) $key;
+			if ( '' === $key || ! metadata_exists( 'post', $source_id, $key ) ) {
+				continue;
+			}
+
+			delete_post_meta( $target_id, $key );
+			foreach ( get_post_meta( $source_id, $key, false ) as $value ) {
+				add_post_meta( $target_id, $key, wp_slash( $value ) );
+			}
 		}
 	}
 

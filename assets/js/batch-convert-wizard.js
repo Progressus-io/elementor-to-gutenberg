@@ -2755,7 +2755,7 @@
 					key: 'duplicate',
 					label:
 						this.strings.conflictDuplicate ||
-						'Create duplicates with “(Converted)” suffix',
+						'Create duplicates with “(Gutenberg)” suffix',
 				},
 			];
 
@@ -3080,7 +3080,7 @@
 								case 'duplicate':
 									policyLabel =
 										this.strings.conflictDuplicate ||
-										'Create duplicates with \u201C(Converted)\u201D suffix';
+										'Create duplicates with \u201C(Gutenberg)\u201D suffix';
 									break;
 								default:
 									policyLabel =

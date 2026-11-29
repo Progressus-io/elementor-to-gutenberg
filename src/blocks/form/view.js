@@ -18,9 +18,7 @@ document.addEventListener( 'DOMContentLoaded', function () {
 			const successMessage = form.dataset.successMessage;
 			const errorMessage = form.dataset.errorMessage;
 
-			// Add action and nonce
 			formData.append( 'action', 'blockshift_form_submit' );
-			formData.append( 'nonce', blockshiftFormData.nonce );
 			formData.append( 'form_name', formName );
 			formData.append( 'form_id', form.dataset.formId || '' );
 			formData.append( 'page_url', window.location.href );

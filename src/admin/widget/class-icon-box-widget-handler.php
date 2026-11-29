@@ -138,9 +138,14 @@ class Icon_Box_Widget_Handler implements Widget_Handler_Interface {
 			$segments[] = '<div class="icon-box-icon">' . $icon_html . '</div>';
 		}
 
-		// Determine title/description typographic defaults (fall back to sensible values).
-		$title_size        = isset( $typography_attr['fontSize'] ) ? (int) $typography_attr['fontSize'] : 20;
-		$description_size  = isset( $typography_attr['descriptionSize'] ) ? (int) $typography_attr['descriptionSize'] : 14;
+		/*
+		 * A size of 0 writes no inline size. Elementor leaves an unstyled title and
+		 * description to the theme, and the widget's own title and description
+		 * typography goes to the conversion's stylesheet, where the tablet and mobile
+		 * sizes can still override it.
+		 */
+		$title_size       = isset( $typography_attr['fontSize'] ) ? (int) $typography_attr['fontSize'] : 0;
+		$description_size = isset( $typography_attr['descriptionSize'] ) ? (int) $typography_attr['descriptionSize'] : 0;
 
 		/*
 		 * Only pin a colour when Elementor actually carried one. Elementor leaves an
@@ -150,22 +155,27 @@ class Icon_Box_Widget_Handler implements Widget_Handler_Interface {
 		$title_color       = isset( $typography_attr['color'] ) ? (string) $typography_attr['color'] : '';
 		$description_color = isset( $typography_attr['descriptionColor'] ) ? (string) $typography_attr['descriptionColor'] : '';
 
-		$title_style       = 'font-size:' . $title_size . 'px' . ( '' !== $title_color ? ';color:' . $title_color : '' );
-		$description_style = 'font-size:' . $description_size . 'px' . ( '' !== $description_color ? ';color:' . $description_color : '' );
+		$title_style       = $this->build_text_style( $title_size, $title_color );
+		$description_style = $this->build_text_style( $description_size, $description_color );
 
 		// Elementor lets the card's heading sit at whatever level suits the page.
 		$title_tag = $this->sanitize_title_tag( $settings['title_size'] ?? null );
 
 		if ( '' !== trim( $title ) ) {
 			$segments[] = sprintf(
-				'<%1$s class="icon-box-title" style="%2$s">%3$s</%1$s>',
+				'<%1$s class="icon-box-title"%2$s>%3$s</%1$s>',
 				$title_tag,
-				esc_attr( $title_style ),
+				'' !== $title_style ? ' style="' . esc_attr( $title_style ) . '"' : '',
 				wp_kses_post( $title )
 			);
 		}
 		if ( '' !== trim( $description ) ) {
-			$segments[] = '<div class="icon-box-description" style="' . esc_attr( $description_style ) . '">' . wp_kses_post( $description ) . '</div>';
+			$segments[] = '<div class="icon-box-description"' . ( '' !== $description_style ? ' style="' . esc_attr( $description_style ) . '"' : '' ) . '>' . wp_kses_post( $description ) . '</div>';
+		}
+
+		$text_class = $this->register_text_typography( $settings );
+		if ( '' !== $text_class ) {
+			$custom_classes[] = $text_class;
 		}
 
 		/*
@@ -228,6 +238,114 @@ class Icon_Box_Widget_Handler implements Widget_Handler_Interface {
 		}
 
 		return Block_Builder::build( 'blockshift/icon-box', $block_attributes, $content );
+	}
+
+	/**
+	 * Build the inline style of the title or the description the way the block's save() does.
+	 *
+	 * @param int    $size  Font size in pixels, or 0 for none.
+	 * @param string $color Colour, or an empty string for none.
+	 *
+	 * @return string Inline style, empty when there is nothing to write.
+	 */
+	private function build_text_style( int $size, string $color ): string {
+		$declarations = array();
+
+		if ( $size > 0 ) {
+			$declarations[] = 'font-size:' . $size . 'px';
+		}
+
+		if ( '' !== $color ) {
+			$declarations[] = 'color:' . $color;
+		}
+
+		return implode( ';', $declarations );
+	}
+
+	/**
+	 * Move the widget's title and description typography to the conversion's stylesheet.
+	 *
+	 * @param array $settings Elementor widget settings.
+	 *
+	 * @return string The class the rules are keyed to, or an empty string when there are none.
+	 */
+	private function register_text_typography( array $settings ): string {
+		$collector = External_Style_Collector::get_active();
+		if ( ! $collector instanceof External_Style_Collector ) {
+			return '';
+		}
+
+		$parts = array(
+			'title'       => '.icon-box-title',
+			'description' => '.icon-box-description',
+		);
+
+		$rules = array();
+		foreach ( $parts as $part => $selector ) {
+			$typography = $this->extract_part_typography( $settings, $part . '_' );
+			if ( ! empty( $typography['base'] ) || ! empty( $typography['tablet'] ) || ! empty( $typography['mobile'] ) ) {
+				$rules[ $selector ] = $typography;
+			}
+		}
+
+		if ( empty( $rules ) ) {
+			return '';
+		}
+
+		$class = 'blockshift-ext-' . substr( md5( 'icon-box-text|' . wp_json_encode( $rules ) ), 0, 10 );
+
+		foreach ( $rules as $selector => $typography ) {
+			$scoped = '.' . $class . ' ' . $selector;
+			$base   = is_array( $typography['base'] ?? null ) ? $typography['base'] : array();
+
+			$collector->add_font_usage(
+				(string) ( $typography['font_family'] ?? '' ),
+				(string) ( $base['font-weight'] ?? '' ),
+				(string) ( $base['font-style'] ?? '' )
+			);
+
+			if ( ! empty( $base ) ) {
+				$collector->register_rule( $scoped, $base, 'widget-icon-box-text' );
+			}
+
+			if ( ! empty( $typography['tablet'] ) && is_array( $typography['tablet'] ) ) {
+				$collector->register_media_rule( '(max-width: ' . (string) Style_Parser::BREAKPOINT_TABLET_MAX . 'px)', $scoped, $typography['tablet'], 'widget-icon-box-text-tablet' );
+			}
+
+			if ( ! empty( $typography['mobile'] ) && is_array( $typography['mobile'] ) ) {
+				$collector->register_media_rule( '(max-width: ' . (string) Style_Parser::BREAKPOINT_MOBILE_MAX . 'px)', $scoped, $typography['mobile'], 'widget-icon-box-text-mobile' );
+			}
+		}
+
+		return $class;
+	}
+
+	/**
+	 * Read one part's typography group, such as `title_typography_*`, as CSS rules.
+	 *
+	 * @param array  $settings Elementor widget settings.
+	 * @param string $prefix   Control prefix, such as `title_`.
+	 *
+	 * @return array{base?: array, tablet?: array, mobile?: array, font_family?: string}
+	 */
+	private function extract_part_typography( array $settings, string $prefix ): array {
+		$mapped = array();
+		foreach ( $settings as $key => $value ) {
+			if ( 0 === strpos( (string) $key, $prefix . 'typography_' ) ) {
+				$mapped[ substr( (string) $key, strlen( $prefix ) ) ] = $value;
+			}
+		}
+
+		$globals = isset( $settings['__globals__'] ) && is_array( $settings['__globals__'] ) ? $settings['__globals__'] : array();
+		if ( ! empty( $globals[ $prefix . 'typography_typography' ] ) ) {
+			$mapped['__globals__'] = array( 'typography_typography' => $globals[ $prefix . 'typography_typography' ] );
+		}
+
+		if ( empty( $mapped ) ) {
+			return array();
+		}
+
+		return Style_Parser::extract_typography_css_rules( $mapped );
 	}
 
 	/**

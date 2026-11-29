@@ -218,12 +218,16 @@ class Heading_Widget_Handler implements Widget_Handler_Interface {
 			$collector->record_conversion( 'heading', 'unsafe-color-omitted', array( 'value' => (string) ( $settings['title_color'] ?? '' ) ) );
 		}
 
+		$base_rules = array_merge( $base_rules, Style_Parser::get_widget_box_spacing_rules( $settings ) );
+
 		if ( ! empty( $base_rules ) ) {
 			$collector->register_rule( $selector, $base_rules, 'widget-heading-base' );
 		}
 
 		$tablet = isset( $typography['tablet'] ) && is_array( $typography['tablet'] ) ? $typography['tablet'] : array();
 		$mobile = isset( $typography['mobile'] ) && is_array( $typography['mobile'] ) ? $typography['mobile'] : array();
+		$tablet = array_merge( $tablet, Style_Parser::get_widget_box_spacing_rules( $settings, '_tablet' ) );
+		$mobile = array_merge( $mobile, Style_Parser::get_widget_box_spacing_rules( $settings, '_mobile' ) );
 
 		if ( ! empty( $tablet ) ) {
 			$collector->register_media_rule( '(max-width: ' . (string) Style_Parser::BREAKPOINT_TABLET_MAX . 'px)', $selector, $tablet, 'widget-heading-tablet' );
@@ -231,6 +235,25 @@ class Heading_Widget_Handler implements Widget_Handler_Interface {
 
 		if ( ! empty( $mobile ) ) {
 			$collector->register_media_rule( '(max-width: ' . (string) Style_Parser::BREAKPOINT_MOBILE_MAX . 'px)', $selector, $mobile, 'widget-heading-mobile' );
+		}
+
+		$devices = array(
+			''        => '',
+			'_tablet' => '(max-width: ' . (string) Style_Parser::BREAKPOINT_TABLET_MAX . 'px)',
+			'_mobile' => '(max-width: ' . (string) Style_Parser::BREAKPOINT_MOBILE_MAX . 'px)',
+		);
+
+		foreach ( $devices as $suffix => $media ) {
+			$negative = Style_Parser::get_widget_box_spacing_rules( $settings, $suffix, true );
+			if ( empty( $negative ) ) {
+				continue;
+			}
+
+			if ( '' === $media ) {
+				$collector->register_rule( '.is-layout-flex > .' . $element_class, $negative, 'widget-heading-flex-margin' );
+			} else {
+				$collector->register_media_rule( $media, '.is-layout-flex > .' . $element_class, $negative, 'widget-heading-flex-margin' . $suffix );
+			}
 		}
 	}
 }
