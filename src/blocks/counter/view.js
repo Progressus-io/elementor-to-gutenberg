@@ -6,9 +6,11 @@ document.addEventListener( 'DOMContentLoaded', function () {
 
 	const startCounter = ( counter ) => {
 		const countValue = counter.querySelector( '.counter-value' );
-		const startVal = parseInt( counter.dataset.start || 0 );
-		const endVal = parseInt( counter.dataset.end || 100 );
-		const duration = parseInt( counter.dataset.duration || 2000 );
+		// Saved blocks keep the values on .counter-preview; the wrapper only held them in the old server-rendered markup.
+		const source = counter.querySelector( '.counter-preview' ) || counter;
+		const startVal = parseInt( source.dataset.start || 0 );
+		const endVal = parseInt( source.dataset.end || 100 );
+		const duration = parseInt( source.dataset.duration || 2000 );
 
 		let startTime = null;
 
