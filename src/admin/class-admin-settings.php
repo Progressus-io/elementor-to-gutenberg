@@ -1973,7 +1973,7 @@ class Admin_Settings {
 			} elseif ( Container_Classifier::should_use_columns( $element ) ) {
 				$inner_block = $this->render_columns_group( $inner_attr, $child_data, $justify_content );
 			} elseif ( Container_Classifier::is_row( $element, $child_count ) ) {
-				$inner_block = $this->render_row_group( $inner_attr, $child_blocks, $justify_content );
+				$inner_block = $this->render_row_group( $inner_attr, $child_blocks, $justify_content, $vertical_alignment );
 			} else {
 				$inner_block = $this->render_vertical_stack_group( $inner_attr, $child_blocks, $justify_content );
 			}
@@ -1996,7 +1996,7 @@ class Admin_Settings {
 		}
 
 		if ( Container_Classifier::is_row( $element, $child_count ) ) {
-			return $this->render_row_group( $container_attr, $child_blocks, $justify_content );
+			return $this->render_row_group( $container_attr, $child_blocks, $justify_content, $vertical_alignment );
 		}
 
 		if ( Container_Classifier::is_vertical_stack( $element ) ) {
@@ -2652,10 +2652,12 @@ class Admin_Settings {
 	/**
 	 * Render a Gutenberg group with flex layout for row containers.
 	 *
-	 * @param array $attributes Block attributes.
-	 * @param array $child_blocks Rendered child blocks.
+	 * @param array       $attributes         Block attributes.
+	 * @param array       $child_blocks       Rendered child blocks.
+	 * @param string|null $justify_content    Optional content justification.
+	 * @param string|null $vertical_alignment Optional cross-axis alignment (top/center/bottom).
 	 */
-	private function render_row_group( array $attributes, array $child_blocks, ?string $justify_content = null ): string {
+	private function render_row_group( array $attributes, array $child_blocks, ?string $justify_content = null, ?string $vertical_alignment = null ): string {
 		if ( null === $justify_content || '' === $justify_content ) {
 			$justify_content = 'space-between';
 		}
@@ -2665,7 +2667,25 @@ class Admin_Settings {
 			'justifyContent' => $justify_content,
 			'flexWrap'       => 'wrap',
 		);
-		$attributes           = $this->maybe_add_group_has_background_class( $attributes );
+
+		/*
+		 * In a row, Elementor's vertical alignment is align-items, which the flex layout
+		 * expresses natively. The are-vertically-aligned-* class means a column container
+		 * to layout-fixes.css, which turns any group carrying it into a flex column and
+		 * stacked the row's children on top of each other.
+		 */
+		if ( null !== $vertical_alignment ) {
+			$attributes['layout']['verticalAlignment'] = $vertical_alignment;
+		}
+		unset( $attributes['verticalAlignment'] );
+		if ( isset( $attributes['className'] ) ) {
+			$attributes['className'] = trim( (string) preg_replace( '/(^|\s)are-vertically-aligned-\S+/', '', $attributes['className'] ) );
+			if ( '' === $attributes['className'] ) {
+				unset( $attributes['className'] );
+			}
+		}
+
+		$attributes = $this->maybe_add_group_has_background_class( $attributes );
 
 		$inner_html = implode( '', $child_blocks );
 
