@@ -57,6 +57,19 @@
 		);
 	}
 
+	/**
+	 * "1 header" / "2 headers": a count with the noun in the right number.
+	 *
+	 * @param {number} count    Number to show.
+	 * @param {string} singular Noun for one.
+	 * @param {string} plural   Noun for any other number.
+	 * @return {string} Count and noun.
+	 */
+	function countLabel( count, singular, plural ) {
+		const n = Number( count ) || 0;
+		return n + ' ' + ( 1 === n ? singular : plural );
+	}
+
 	function formatDuration( seconds ) {
 		if ( ! seconds || seconds <= 0 ) {
 			return '0s';
@@ -1465,19 +1478,30 @@
 				}
 
 				if ( preflight.eligibleCount !== undefined ) {
+					// Both modes cover pages and header/footer templates; the
+					// manual mode can pick any of them, converted or not.
+					const templates = [
+						countLabel( preflight.headersCount, 'header', 'headers' ),
+						countLabel( preflight.footersCount, 'footer', 'footers' ),
+					].join( ' · ' );
 					const contextLine =
 						mode.key === 'auto'
-							? formatString(
-									'%1$d eligible pages · %2$d headers · %3$d footers',
+							? countLabel(
 									preflight.eligibleCount,
-									preflight.headersCount || 0,
-									preflight.footersCount || 0
-							  )
-							: formatString(
-									'%1$d total pages available to select',
+									'eligible page',
+									'eligible pages'
+							  ) +
+							  ' · ' +
+							  templates
+							: countLabel(
 									( preflight.eligibleCount || 0 ) +
-										( preflight.convertedCount || 0 )
-							  );
+										( preflight.convertedCount || 0 ),
+									'page',
+									'pages'
+							  ) +
+							  ' · ' +
+							  templates +
+							  ' available to select';
 					card.appendChild(
 						createElement(
 							'small',

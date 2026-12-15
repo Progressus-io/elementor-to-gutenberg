@@ -235,14 +235,14 @@ class Batch_Convert_Wizard {
 			'blockshift-batch-wizard',
 			plugins_url( 'assets/css/batch-wizard.css', BLOCKSHIFT_MAIN_FILE ),
 			array(),
-			BLOCKSHIFT_DEBUG && file_exists( $css_path ) ? (string) filemtime( $css_path ) : BLOCKSHIFT_VERSION
+			file_exists( $css_path ) ? (string) filemtime( $css_path ) : BLOCKSHIFT_VERSION
 		);
 
 		wp_enqueue_script(
 			'blockshift-batch-wizard',
 			plugins_url( 'assets/js/batch-convert-wizard.js', BLOCKSHIFT_MAIN_FILE ),
 			array(),
-			BLOCKSHIFT_DEBUG && file_exists( $js_path ) ? (string) filemtime( $js_path ) : BLOCKSHIFT_VERSION,
+			file_exists( $js_path ) ? (string) filemtime( $js_path ) : BLOCKSHIFT_VERSION,
 			true
 		);
 
